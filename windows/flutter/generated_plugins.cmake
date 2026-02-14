@@ -4,9 +4,13 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   cloud_firestore
+  file_selector_windows
   firebase_auth
   firebase_core
-  rive_common
+  geolocator_windows
+  permission_handler_windows
+  record_windows
+  rive_native
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

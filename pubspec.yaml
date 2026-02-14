@@ -14,12 +14,23 @@ dependencies:
   flutter:
     sdk: flutter
 
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.0
+
 
   cupertino_icons: ^1.0.8
-  firebase_core: ^2.27.0
-  firebase_auth: ^4.7.0
-  cloud_firestore: ^4.17.5
-  rive: ^0.12.4
+  firebase_core: ^4.4.0
+  firebase_auth: ^6.1.4
+  cloud_firestore: ^6.1.2
+  rive: ^0.14.2
+
+  # 🔥 Naye Features ke liye ye add karein:
+  image_picker: ^1.0.7      # Photo aur Video record karne ke liye
+  geolocator: ^14.0.2       # GPS Location track karne ke liye
+  permission_handler: ^12.0.1 # Permissions mangne ke liye (Camera, Mic, GPS)
+  record: ^6.2.0            # Asli Audio Recording ke liye
+  path_provider: ^2.1.2     # Files ko phone mein save karne ke liye
 
 dev_dependencies:
   flutter_test:
@@ -35,6 +46,7 @@ flutter:
       - assets/closed_shell.jpeg   # 4 spaces
       - assets/open_shell_with_woman.jpeg  # 4 spaces
       - assets/login_page_4friends.jpg
+      - assets/dashboard_page.jpeg
 
 
   # To add assets to your application, add an assets section, like this:

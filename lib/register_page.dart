@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login_page.dart';
+import 'screens/dashboard_page.dart';
+
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -151,7 +153,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         onPressed: isLoading ? null : registerUser,
                         child: isLoading
-                            ? const CircularProgressIndicator(color: Colors.black)
+                            ? const CircularProgressIndicator(
+                            color: Colors.black)
                             : const Text(
                           "Register",
                           style: TextStyle(
@@ -166,7 +169,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     const SizedBox(height: 20),
 
                     // 🔁 OLD USER LOGIN
-                   // const SizedBox(height: 20),
+                    // const SizedBox(height: 20),
                     Center(
                       child: GestureDetector(
                         onTap: () {
@@ -199,31 +202,82 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   // 🔐 FIREBASE REGISTER FUNCTION
+  //Future<void> registerUser() async {
+  //setState(() => isLoading = true);
+
+  //try {
+  //UserCredential userCredential =
+  //await FirebaseAuth.instance.createUserWithEmailAndPassword(
+  //email: emailController.text.trim(),
+  //password: passwordController.text.trim(),
+  //);
+  //if (!mounted) return;
+
+  //ScaffoldMessenger.of(context).showSnackBar(
+  //const SnackBar(content: Text("Registration Successful")),
+  //);
+
+  //Navigator.of(context).pushReplacement(
+  //context,
+  //MaterialPageRoute(
+  //builder: (context) => const DashboardPage(),
+  //MaterialPageRoute(builder: (context) => const LoginPage()),
+  //),
+  // (Route<dynamic> route) => false,
+  //);
+
+
+  //} on FirebaseAuthException catch (e) {
+  //ScaffoldMessenger.of(context).showSnackBar(
+  //SnackBar(content: Text(e.message ?? "Registration failed")),//"Error")),
+  //);
+  //} catch (e) {
+  //ScaffoldMessenger.of(context).showSnackBar(
+  //SnackBar(content: Text(e.toString())),
+  //);
+  //}
+
+  //setState(() => isLoading = false);
+  //}
+//}
+
   Future<void> registerUser() async {
+    // 1. Loading start karein
     setState(() => isLoading = true);
 
     try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      // 2. Firebase user create karein
+      UserCredential userCredential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Registration Successful")),
-      );
+      // 3. Agar registration successful hai
+      if (userCredential.user != null) {
+        if (!mounted) return;
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-      );
-
+        // ✅ Seedha Dashboard par bhejein
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const DashboardPage()),
+              (
+              route) => false, // Isse back button dabane par wapis register page nahi ayega
+        );
+      }
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? "Error")),
+        SnackBar(content: Text(e.message ?? "Registration failed")),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      // 4. Loading khatam karein
+      if (mounted) setState(() => isLoading = false);
     }
-
-    setState(() => isLoading = false);
   }
 }
-

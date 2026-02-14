@@ -14,12 +14,40 @@ class _LoginPageState extends State<LoginPage> {
   final passwordController = TextEditingController();
 
   bool isPasswordVisible = false;
+  bool isLoading = false;
 
   final Color themeColor = const Color(0xFFC6EDC3);
 
+  //StreamSubscription<User?>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+
+    emailController.clear();
+    passwordController.clear();
+
+    // ✅ Debug auth state (FIXED POSITION)
+    print(
+        'LoginPage init: Current user = ${FirebaseAuth.instance.currentUser?.email}');
+
+    //_authSubscription =
+      //  FirebaseAuth.instance.authStateChanges().listen((user) {
+        //  print('Auth state changed: ${user?.email ?? "No user"}');
+        //});
+  }
+
+  @override
+  void dispose() {
+    //_authSubscription?.cancel();
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
   // 🔄 Reset Password Function
   void resetPassword() async {
-    if (emailController.text.isEmpty) {
+    if (emailController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please enter your email")),
       );
@@ -27,15 +55,16 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     try {
-      await FirebaseAuth.instance
-          .sendPasswordResetEmail(email: emailController.text.trim());
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: emailController.text.trim(),
+      );
 
+      if (!mounted) return;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text("Password Reset"),
-          content:
-          const Text("Password reset link sent! Check your email."),
+          content: const Text("Password reset link sent! Check your email."),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -45,14 +74,10 @@ class _LoginPageState extends State<LoginPage> {
         ),
       );
     } on FirebaseAuthException catch (e) {
-      String message = "";
-      if (e.code == "user-not-found") {
-        message = "No user found with this email.";
-      } else {
-        message = e.message ?? "Something went wrong!";
-      }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? "Something went wrong")),
+      );
     }
   }
 
@@ -64,8 +89,6 @@ class _LoginPageState extends State<LoginPage> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-
-              // 🌸 Top Image Section
               Container(
                 height: 280,
                 width: double.infinity,
@@ -76,10 +99,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ),
-
-              // 🤍 Login Card
               Container(
-                width: double.infinity,
                 padding: const EdgeInsets.all(24),
                 decoration: const BoxDecoration(
                   color: Colors.white,
@@ -91,30 +111,17 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
-                    const SizedBox(height: 10),
-
                     const Text(
                       "Welcome to SHE-IELD",
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style:
+                      TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
                     ),
-
                     const SizedBox(height: 6),
-
                     const Text(
                       "Walk free. Walk fearless.",
-                      style: TextStyle(
-                        fontSize: 25,
-                        color: Colors.grey,
-                      ),
+                      style: TextStyle(fontSize: 22, color: Colors.grey),
                     ),
-
                     const SizedBox(height: 30),
-
-                    // 📧 Email
                     TextField(
                       controller: emailController,
                       decoration: InputDecoration(
@@ -124,41 +131,40 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
-                    // 🔒 Password
                     TextField(
                       controller: passwordController,
-                      obscureText: true,
+                      obscureText: !isPasswordVisible,
                       decoration: InputDecoration(
                         labelText: "Password",
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
+                        suffixIcon: IconButton(
+                          icon: Icon(isPasswordVisible
+                              ? Icons.visibility
+                              : Icons.visibility_off),
+                          onPressed: () {
+                            setState(() {
+                              isPasswordVisible = !isPasswordVisible;
+                            });
+                          },
+                        ),
                       ),
                     ),
-
-                    const SizedBox(height: 8),
-
-                    // 🔹 Forgot Password
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: resetPassword,
-                        child: Text(
+                        child: const Text(
                           "Forgot Password?",
                           style: TextStyle(
-                            color: themeColor,
-                            fontWeight: FontWeight.bold,
-                          ),
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    // 🔐 Login Button
+                    const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -169,60 +175,67 @@ class _LoginPageState extends State<LoginPage> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        onPressed: () async {
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                          setState(() => isLoading = true);
                           try {
                             await FirebaseAuth.instance
                                 .signInWithEmailAndPassword(
                               email: emailController.text.trim(),
-                              password: passwordController.text.trim(),
+                              password:
+                              passwordController.text.trim(),
                             );
 
-                            if (!mounted) return;
+                            final user =
+                                FirebaseAuth.instance.currentUser;
 
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const DashboardPage(),
-                              ),
-                            );
-
-
-                            // TODO: HomePage navigation
-                          } on FirebaseAuthException catch (e) {
-                            String message = "";
-                            if (e.code == "user-not-found") {
-                              message = "No user found with this email.";
-                            } else if (e.code == "wrong-password") {
-                              message = "Incorrect password.";
-                            } else {
-                              message = e.message ?? "Something went wrong!";
+                            if (user != null && mounted) {
+                              setState(() => isLoading = false);
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                  const DashboardPage(),
+                                ),
+                              );
                             }
-
+                          } on FirebaseAuthException catch (e) {
+                            if (!mounted) return;
+                            setState(() => isLoading = false);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(message)),
+                              SnackBar(
+                                  content: Text(
+                                      e.message ?? "Login failed")),
+                            );
+                          } catch (e) {
+                            if (!mounted) return;
+                            setState(() => isLoading = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content:
+                                  Text("Something went wrong")),
                             );
                           }
                         },
-                        child: const Text(
+                        child: isLoading
+                            ? const CircularProgressIndicator(
+                            color: Colors.black)
+                            : const Text(
                           "Login",
                           style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.black,
-                            fontWeight: FontWeight.w600,
-                          ),
+                              fontSize: 16,
+                              color: Colors.black,
+                              fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
-                    Center(
+                    const Center(
                       child: Text(
                         "Your safety is our priority 💚",
-                        style: TextStyle(
-                          fontSize: 25,
-                          color: Colors.green,
-                        ),
+                        style:
+                        TextStyle(fontSize: 18, color: Colors.green),
                       ),
                     ),
                   ],
